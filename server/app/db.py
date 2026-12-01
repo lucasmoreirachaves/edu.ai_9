@@ -10,8 +10,11 @@ from fastapi import Request
 from fastapi.routing import APIRoute
 from pathlib import Path
 
-# Na Vercel, só a pasta temporária /tmp permite gravar arquivos
-if os.environ.get("VERCEL"):
+# Railway: o banco e os uploads ficam no volume (o Railway informa onde ele está montado).
+# Na Vercel, só a pasta temporária /tmp permite gravar arquivos (os dados se perdem).
+if os.environ.get("RAILWAY_VOLUME_MOUNT_PATH"):
+    DEFAULT_DB = Path(os.environ["RAILWAY_VOLUME_MOUNT_PATH"]) / "edu.db"
+elif os.environ.get("VERCEL"):
     DEFAULT_DB = Path("/tmp/edu.db")
 else:
     DEFAULT_DB = Path(__file__).resolve().parent.parent / "edu.db"
@@ -261,6 +264,7 @@ def connect() -> sqlite3.Connection:
 
 
 def init_db():
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     conn = connect()
     conn.executescript(SCHEMA)

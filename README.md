@@ -36,6 +36,30 @@ cd server
 .venv\Scripts\python.exe resetar_banco.py --confirmar
 ```
 
+## Publicar no Railway
+
+O projeto já vem com `Dockerfile` e `railway.json`. O banco SQLite e os arquivos enviados ficam num **volume**
+(o caminho vem de `RAILWAY_VOLUME_MOUNT_PATH`), então nada se perde entre deploys e reinícios.
+
+1. Railway → *New Project* → *Deploy from GitHub repo* → escolha este repositório.
+2. No serviço: *Settings → Volumes → Add Volume* com o caminho de montagem **`/data`**.
+3. Em *Variables*, cadastre:
+
+   | Variável             | Exemplo                                   | Para quê                                        |
+   |----------------------|-------------------------------------------|-------------------------------------------------|
+   | `EDU_SECRET`         | uma frase longa e aleatória               | Assina os logins (obrigatório trocar)           |
+   | `EDU_ADMIN_PASSWORD` | uma senha forte                           | Senha dos administradores gerais (`admin@plataforma.edu.br`) |
+   | `EDU_IA_PROVIDER`    | `nuvem`                                   | Não há Ollama no Railway                        |
+   | `EDU_NUVEM_URL`      | `https://api.groq.com/openai/v1`          | Link da API da IA                               |
+   | `EDU_NUVEM_API_KEY`  | sua chave                                 | Chave da API                                    |
+   | `EDU_NUVEM_MODELO`   | `llama-3.3-70b-versatile`                 | Modelo padrão                                   |
+   | `EDU_BASE_URL`       | `https://seu-app.up.railway.app`          | Links dos e-mails                               |
+
+4. *Settings → Networking → Generate Domain* para ter o endereço público.
+
+Mantenha **1 réplica**: o SQLite e as tarefas em segundo plano não funcionam com várias cópias do servidor.
+A escola de teste continua com a senha de demonstração (usada pelos botões "Experimentar a demonstração").
+
 ## Testes automáticos
 
 Com o servidor parado ou não (o teste sobe o próprio servidor na porta 8799, com um banco temporário):

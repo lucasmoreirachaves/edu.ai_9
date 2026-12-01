@@ -46,7 +46,8 @@ async function telaChat(id) {
   if (!id && lista.length && location.hash.split('?')[0] === '#/chat' && !location.hash.includes('nova')) {
     return go('#/chat/' + lista[0].id);
   }
-  const conv = id ? await api('/chat/conversas/' + id) : null;
+  // conversa apagada ou inexistente (ex.: servidor reiniciado): abre uma conversa nova em vez de quebrar a tela
+  const conv = id ? await api('/chat/conversas/' + id).catch(() => null) : null;
   const papel = effRole();
   const nuvemOk = pref.cloud_ready;
   const el = page(html`<div class="chat">

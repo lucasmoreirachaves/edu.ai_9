@@ -13,6 +13,7 @@ Senha de todas as contas: Teste@2026
     professores: professor@escolateste.edu.br (com dados) · professor2@… · professor3@… (sem dados)
     alunos:      aluno@escolateste.edu.br · aluno02@… até aluno18@escolateste.edu.br
 """
+import os
 import random
 import time
 
@@ -146,6 +147,28 @@ def run_if_empty():
         create_demo()
     complement_demo()
     complement_v2()
+    protect_platform_admins()
+
+
+def protect_platform_admins():
+    """Em produção, defina EDU_ADMIN_PASSWORD: os administradores gerais criados pelo seed que ainda
+    usam a senha de teste (pública no README) passam a usar essa senha. A escola de teste continua
+    com a senha de demonstração, usada pelos botões "Experimentar a demonstração"."""
+    from .auth import check_password
+    nova = os.environ.get("EDU_ADMIN_PASSWORD", "").strip()
+    if not nova:
+        return
+    conn = connect()
+    try:
+        for _, email in PLATFORM_ADMINS:
+            u = one(conn.execute("SELECT id, password_hash FROM users WHERE email=? AND is_superadmin=1", (email,)))
+            if u and check_password(PASSWORD, u["password_hash"]):
+                conn.execute("UPDATE users SET password_hash=?, token_version=COALESCE(token_version,0)+1 WHERE id=?",
+                             (hash_password(nova), u["id"]))
+                print(f"[seed] senha de {email} trocada pela de EDU_ADMIN_PASSWORD")
+        conn.commit()
+    finally:
+        conn.close()
 
 
 def complement_v2(slug: str = DEMO_SLUG):

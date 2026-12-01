@@ -1,4 +1,5 @@
 """Regras de acesso e helpers compartilhados pelos routers."""
+import os
 import random
 import string
 from datetime import date
@@ -8,6 +9,10 @@ from fastapi import HTTPException
 from . import ia
 from .db import jdump, jload, one, rows
 from .ia_providers import usar_config
+from .ia_providers.nuvem import NUVEM_API_KEY, NUVEM_MODELO, NUVEM_URL
+
+# Hospedagens sem Ollama (ex.: Vercel): a IA local fica desativada e tudo vai para a nuvem
+SEM_OLLAMA = bool(os.environ.get("VERCEL")) or os.environ.get("EDU_IA_PROVIDER", "").strip().lower() == "nuvem"
 
 
 def institution_settings(conn, institution_id: int) -> dict:
@@ -40,8 +45,15 @@ def ai_config(conn, institution_id: int, user_id: int | None = None) -> dict:
         cloud = {"url": prefs.get("url"), "key": prefs.get("key"), "model": prefs.get("model")}
         local_model = prefs.get("local_model") or local_model
         default_mode = "nuvem" if cloud["url"] and cloud["key"] else "local"
+    if not (cloud.get("url") and cloud.get("key")) and NUVEM_URL and NUVEM_API_KEY:
+        # sem link/chave no painel: usa a IA em nuvem das variáveis de ambiente (EDU_NUVEM_*)
+        cloud = {"url": NUVEM_URL, "key": NUVEM_API_KEY, "model": cloud.get("model") or NUVEM_MODELO}
+        if not s.get("ai_default_mode") or SEM_OLLAMA:
+            default_mode = "nuvem"
     mode = prefs.get("mode") if prefs.get("mode") in ("nuvem", "local") else default_mode
     cloud_ready = bool(cloud.get("url") and cloud.get("key"))
+    if SEM_OLLAMA and cloud_ready:
+        mode = "nuvem"   # na Vercel não existe Ollama: a IA local nunca responderia
     if mode == "nuvem" and cloud_ready:
         return {"mode": "nuvem", "url": cloud["url"], "key": cloud["key"], "model": cloud.get("model") or "",
                 "cloud_ready": True, "preferred": mode}

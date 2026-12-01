@@ -1,0 +1,7 @@
+.git
+wireframes
+**/__pycache__
+**/.venv
+server/edu.db*
+server/uploads
+server/backups
